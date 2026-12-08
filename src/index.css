@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+:root {
+  --uc-azul: #003b70;
+  --uc-azul-oscuro: #00274a;
+  --uc-lavanda: #6ea6f3;
+  --uc-blanco: #ffffff;
+  --uc-negro-70: #4d4d4d;
+  --uc-naranja: #e1753a;
+  --uc-amarillo: #fbb847;
+  --uc-rojo: #f14634;
+}
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: #f8fafc;
+    color: #1e293b;
+  }
+
+  .font-display {
+    font-family: 'Barlow Condensed', 'Plus Jakarta Sans', sans-serif;
+  }
+
+  .font-mono-num {
+    font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.faia-pattern {
+  background-image: radial-gradient(rgba(0, 59, 112, 0.06) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}

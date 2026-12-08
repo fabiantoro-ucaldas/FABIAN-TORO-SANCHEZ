@@ -1,0 +1,322 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isFacultyAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'fabian.toro@ucaldas.edu.co' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function getWorkspace(workspaceId) {
+      return get(/databases/$(database)/documents/workspaces/$(workspaceId));
+    }
+
+    function existsWorkspace(workspaceId) {
+      return exists(/databases/$(database)/documents/workspaces/$(workspaceId));
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidWorkspace(data) {
+      return data.keys().hasAll([
+        'workspaceId', 'previousYear', 'isPublicRead', 'ownerId', 'updatedByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'workspaceId', 'previousYear', 'isPublicRead', 'ownerId', 'updatedByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.workspaceId) &&
+      data.previousYear is number && data.previousYear >= 2000 && data.previousYear <= 2100 &&
+      data.isPublicRead is bool &&
+      data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+      data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidFinancialTable(data) {
+      return data.keys().hasAll([
+        'workspaceId', 'tableKey', 'fileName', 'rows', 'rowCount', 'updatedByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'workspaceId', 'tableKey', 'fileName', 'rows', 'rowCount', 'updatedByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.workspaceId) &&
+      data.tableKey is string && data.tableKey.size() >= 1 && data.tableKey.size() <= 40 &&
+      data.tableKey in ['proyectos', 'saldo_anterior', 'ingresos_periodo', 'ingresos_gratuidad', 'mod', 'cd_periodo', 'cd_gratuidad'] &&
+      data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 160 &&
+      data.rows is list && data.rows.size() <= 500 &&
+      (data.rows.size() == 0 || data.rows[0] is map) &&
+      data.rowCount is number && data.rowCount >= 0 && data.rowCount <= 500 &&
+      data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidReclassification(data) {
+      return data.keys().hasAll([
+        'workspaceId', 'projectCode', 'amount', 'note', 'createdByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'workspaceId', 'projectCode', 'amount', 'note', 'createdByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.workspaceId) &&
+      data.projectCode is string && data.projectCode.size() >= 1 && data.projectCode.size() <= 160 &&
+      data.amount is number && data.amount >= -1000000000000 && data.amount <= 1000000000000 &&
+      data.note is string && data.note.size() <= 240 &&
+      data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidFixedExpense(data) {
+      return data.keys().hasAll([
+        'workspaceId', 'projectCode', 'amount', 'notes', 'createdByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'workspaceId', 'projectCode', 'amount', 'notes', 'createdByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.workspaceId) &&
+      data.projectCode is string && data.projectCode.size() >= 1 && data.projectCode.size() <= 160 &&
+      data.amount is number && data.amount >= 0 && data.amount <= 1000000000000 &&
+      data.notes is string && data.notes.size() <= 240 &&
+      data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidInvestment(data) {
+      return data.keys().hasAll([
+        'workspaceId', 'projectCode', 'concept', 'estimatedValue', 'targetYear', 'createdByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'workspaceId', 'projectCode', 'concept', 'estimatedValue', 'targetYear', 'createdByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.workspaceId) &&
+      data.projectCode is string && data.projectCode.size() >= 1 && data.projectCode.size() <= 160 &&
+      data.concept is string && data.concept.size() >= 1 && data.concept.size() <= 240 &&
+      data.estimatedValue is number && data.estimatedValue >= 0 && data.estimatedValue <= 1000000000000 &&
+      data.targetYear is number && data.targetYear >= 2000 && data.targetYear <= 2100 &&
+      data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'role', 'createdAt']) &&
+      data.keys().hasOnly(['uid', 'role', 'createdAt']) &&
+      isValidId(data.uid) &&
+      data.role == 'admin' &&
+      data.createdAt is timestamp;
+    }
+
+    // 4. Admins Collection (Strict Admin-Only)
+    match /admins/{uid} {
+      allow get: if isVerifiedUser() && isValidId(uid) && (request.auth.uid == uid || isFacultyAdmin());
+      allow list: if isFacultyAdmin() && existing().role == 'admin';
+      allow create: if isFacultyAdmin() && isValidId(uid) && isValidAdminUser(incoming()) &&
+                    incoming().uid == uid && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isFacultyAdmin() && isValidId(uid);
+    }
+
+    // 5. Institutional Financial Workspace
+    match /workspaces/{workspaceId} {
+      allow get: if isValidId(workspaceId) && existing().isPublicRead == true;
+      allow list: if existing().isPublicRead == true;
+      allow create: if isVerifiedUser() &&
+                    isValidId(workspaceId) &&
+                    isValidWorkspace(incoming()) &&
+                    incoming().workspaceId == workspaceId &&
+                    incoming().ownerId == request.auth.uid &&
+                    incoming().updatedByUid == request.auth.uid &&
+                    incoming().createdAt == request.time &&
+                    incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+                    isValidId(workspaceId) &&
+                    isValidWorkspace(incoming()) &&
+                    incoming().workspaceId == existing().workspaceId &&
+                    incoming().ownerId == existing().ownerId &&
+                    incoming().createdAt == existing().createdAt &&
+                    incoming().updatedByUid == request.auth.uid &&
+                    incoming().updatedAt == request.time &&
+                    (
+                      isFacultyAdmin() ||
+                      incoming().diff(existing()).affectedKeys().hasOnly(['previousYear', 'updatedByUid', 'updatedAt'])
+                    );
+      allow delete: if isFacultyAdmin() && isValidId(workspaceId);
+
+      // 5a. Uploaded Excel Tables
+      match /tables/{tableKey} {
+        allow get: if isValidId(workspaceId) && isValidId(tableKey) &&
+                   existing().workspaceId == workspaceId &&
+                   getWorkspace(workspaceId).data.isPublicRead == true;
+        allow list: if existing().workspaceId == workspaceId;
+        allow create: if isVerifiedUser() &&
+                      isValidId(workspaceId) &&
+                      isValidId(tableKey) &&
+                      isValidFinancialTable(incoming()) &&
+                      incoming().workspaceId == workspaceId &&
+                      incoming().tableKey == tableKey &&
+                      incoming().updatedByUid == request.auth.uid &&
+                      incoming().createdAt == request.time &&
+                      incoming().updatedAt == request.time &&
+                      existsWorkspace(workspaceId);
+        allow update: if isVerifiedUser() &&
+                      isValidId(workspaceId) &&
+                      isValidId(tableKey) &&
+                      isValidFinancialTable(incoming()) &&
+                      incoming().workspaceId == existing().workspaceId &&
+                      incoming().tableKey == existing().tableKey &&
+                      incoming().createdAt == existing().createdAt &&
+                      incoming().updatedByUid == request.auth.uid &&
+                      incoming().updatedAt == request.time &&
+                      existsWorkspace(workspaceId) &&
+                      (
+                        isFacultyAdmin() ||
+                        incoming().diff(existing()).affectedKeys().hasOnly(['fileName', 'rows', 'rowCount', 'updatedByUid', 'updatedAt'])
+                      );
+        allow delete: if isFacultyAdmin() && isValidId(workspaceId) && isValidId(tableKey) && existsWorkspace(workspaceId);
+      }
+
+      // 5b. Manual Reclassified Revenues
+      match /reclassifications/{entryId} {
+        allow get: if isValidId(workspaceId) && isValidId(entryId) &&
+                   existing().workspaceId == workspaceId &&
+                   getWorkspace(workspaceId).data.isPublicRead == true;
+        allow list: if existing().workspaceId == workspaceId;
+        allow create: if isVerifiedUser() &&
+                      isValidId(workspaceId) &&
+                      isValidId(entryId) &&
+                      isValidReclassification(incoming()) &&
+                      incoming().workspaceId == workspaceId &&
+                      incoming().createdByUid == request.auth.uid &&
+                      incoming().createdAt == request.time &&
+                      incoming().updatedAt == request.time &&
+                      existsWorkspace(workspaceId);
+        allow update: if isVerifiedUser() &&
+                      isValidId(workspaceId) &&
+                      isValidId(entryId) &&
+                      isValidReclassification(incoming()) &&
+                      incoming().workspaceId == existing().workspaceId &&
+                      incoming().createdByUid == existing().createdByUid &&
+                      incoming().createdAt == existing().createdAt &&
+                      incoming().updatedAt == request.time &&
+                      existsWorkspace(workspaceId) &&
+                      (
+                        isFacultyAdmin() ||
+                        (
+                          existing().createdByUid == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['projectCode', 'amount', 'note', 'updatedAt'])
+                        )
+                      );
+        allow delete: if isVerifiedUser() &&
+                      isValidId(workspaceId) &&
+                      isValidId(entryId) &&
+                      existsWorkspace(workspaceId) &&
+                      (isFacultyAdmin() || existing().createdByUid == request.auth.uid);
+      }
+
+      // 5c. Manual Fixed Expenses
+      match /fixedExpenses/{entryId} {
+        allow get: if isValidId(workspaceId) && isValidId(entryId) &&
+                   existing().workspaceId == workspaceId &&
+                   getWorkspace(workspaceId).data.isPublicRead == true;
+        allow list: if existing().workspaceId == workspaceId;
+        allow create: if isVerifiedUser() &&
+                      isValidId(workspaceId) &&
+                      isValidId(entryId) &&
+                      isValidFixedExpense(incoming()) &&
+                      incoming().workspaceId == workspaceId &&
+                      incoming().createdByUid == request.auth.uid &&
+                      incoming().createdAt == request.time &&
+                      incoming().updatedAt == request.time &&
+                      existsWorkspace(workspaceId);
+        allow update: if isVerifiedUser() &&
+                      isValidId(workspaceId) &&
+                      isValidId(entryId) &&
+                      isValidFixedExpense(incoming()) &&
+                      incoming().workspaceId == existing().workspaceId &&
+                      incoming().createdByUid == existing().createdByUid &&
+                      incoming().createdAt == existing().createdAt &&
+                      incoming().updatedAt == request.time &&
+                      existsWorkspace(workspaceId) &&
+                      (
+                        isFacultyAdmin() ||
+                        (
+                          existing().createdByUid == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['projectCode', 'amount', 'notes', 'updatedAt'])
+                        )
+                      );
+        allow delete: if isVerifiedUser() &&
+                      isValidId(workspaceId) &&
+                      isValidId(entryId) &&
+                      existsWorkspace(workspaceId) &&
+                      (isFacultyAdmin() || existing().createdByUid == request.auth.uid);
+      }
+
+      // 5d. Next-Year Planned Investments
+      match /investments/{entryId} {
+        allow get: if isValidId(workspaceId) && isValidId(entryId) &&
+                   existing().workspaceId == workspaceId &&
+                   getWorkspace(workspaceId).data.isPublicRead == true;
+        allow list: if existing().workspaceId == workspaceId;
+        allow create: if isVerifiedUser() &&
+                      isValidId(workspaceId) &&
+                      isValidId(entryId) &&
+                      isValidInvestment(incoming()) &&
+                      incoming().workspaceId == workspaceId &&
+                      incoming().createdByUid == request.auth.uid &&
+                      incoming().createdAt == request.time &&
+                      incoming().updatedAt == request.time &&
+                      existsWorkspace(workspaceId);
+        allow update: if isVerifiedUser() &&
+                      isValidId(workspaceId) &&
+                      isValidId(entryId) &&
+                      isValidInvestment(incoming()) &&
+                      incoming().workspaceId == existing().workspaceId &&
+                      incoming().createdByUid == existing().createdByUid &&
+                      incoming().createdAt == existing().createdAt &&
+                      incoming().updatedAt == request.time &&
+                      existsWorkspace(workspaceId) &&
+                      (
+                        isFacultyAdmin() ||
+                        (
+                          existing().createdByUid == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['projectCode', 'concept', 'estimatedValue', 'targetYear', 'updatedAt'])
+                        )
+                      );
+        allow delete: if isVerifiedUser() &&
+                      isValidId(workspaceId) &&
+                      isValidId(entryId) &&
+                      existsWorkspace(workspaceId) &&
+                      (isFacultyAdmin() || existing().createdByUid == request.auth.uid);
+      }
+    }
+  }
+}

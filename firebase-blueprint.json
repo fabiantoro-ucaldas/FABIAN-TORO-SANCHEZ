@@ -1,0 +1,305 @@
+{
+  "entities": {
+    "Workspace": {
+      "title": "Workspace",
+      "description": "Configuración general del espacio financiero de la Facultad de Inteligencia Artificial e Ingenierías.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "description": "Identificador único del espacio de trabajo (faia-ucaldas).",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "previousYear": {
+          "type": "number",
+          "description": "Año anterior de referencia para el control de saldos e inversiones."
+        },
+        "isPublicRead": {
+          "type": "boolean",
+          "description": "Habilita la consulta pública abierta de reportes y tableros sin bloqueo por cuenta."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "UID del usuario creador del espacio en Firestore.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "updatedByUid": {
+          "type": "string",
+          "description": "UID del último usuario que actualizó el parámetro anual.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Fecha de creación en servidor."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Fecha de última actualización en servidor."
+        }
+      },
+      "required": [
+        "workspaceId",
+        "previousYear",
+        "isPublicRead",
+        "ownerId",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FinancialTable": {
+      "title": "FinancialTable",
+      "description": "Tabla maestra cargada desde Excel (proyectos, saldos, ingresos, MOD o costos directos).",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "tableKey": {
+          "type": "string",
+          "enum": [
+            "proyectos",
+            "saldo_anterior",
+            "ingresos_periodo",
+            "ingresos_gratuidad",
+            "mod",
+            "cd_periodo",
+            "cd_gratuidad"
+          ]
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "rows": {
+          "type": "array",
+          "description": "Filas normalizadas de la tabla Excel (máximo 500 registros)."
+        },
+        "rowCount": {
+          "type": "number"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "workspaceId",
+        "tableKey",
+        "fileName",
+        "rows",
+        "rowCount",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReclassifiedIncome": {
+      "title": "ReclassifiedIncome",
+      "description": "Registro manual de ingresos reclasificados o ajustes por proyecto.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "projectCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "amount": {
+          "type": "number"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "workspaceId",
+        "projectCode",
+        "amount",
+        "note",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FixedExpense": {
+      "title": "FixedExpense",
+      "description": "Registro manual de gastos fijos de administración y notas cortas por proyecto.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "projectCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "amount": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "workspaceId",
+        "projectCode",
+        "amount",
+        "notes",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PlannedInvestment": {
+      "title": "PlannedInvestment",
+      "description": "Registro de inversiones proyectadas para el próximo año con control de reserva presupuestal.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "projectCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "concept": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "estimatedValue": {
+          "type": "number"
+        },
+        "targetYear": {
+          "type": "number"
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "workspaceId",
+        "projectCode",
+        "concept",
+        "estimatedValue",
+        "targetYear",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Registro de administradores institucionales habilitados en la facultad.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/Workspace" },
+      "description": "Espacio financiero institucional compartido."
+    },
+    "/workspaces/{workspaceId}/tables/{tableKey}": {
+      "schema": { "$ref": "#/entities/FinancialTable" },
+      "description": "Tablas Excel consolidadas de parámetros por código."
+    },
+    "/workspaces/{workspaceId}/reclassifications/{entryId}": {
+      "schema": { "$ref": "#/entities/ReclassifiedIncome" },
+      "description": "Ingresos reclasificados manuales por proyecto."
+    },
+    "/workspaces/{workspaceId}/fixedExpenses/{entryId}": {
+      "schema": { "$ref": "#/entities/FixedExpense" },
+      "description": "Gastos fijos y observaciones por proyecto."
+    },
+    "/workspaces/{workspaceId}/investments/{entryId}": {
+      "schema": { "$ref": "#/entities/PlannedInvestment" },
+      "description": "Registro de inversiones proyectadas para el próximo año."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Control de roles administrativos verificados."
+    }
+  }
+}

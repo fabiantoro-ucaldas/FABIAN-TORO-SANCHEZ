@@ -1,0 +1,8 @@
+{
+  "name": "Control Financiero FAIA - Universidad de Caldas",
+  "description": "Sistema de control, análisis financiero, punto de equilibrio y proyección de inversiones para la Facultad de Inteligencia Artificial e Ingenierías de la Universidad de Caldas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
